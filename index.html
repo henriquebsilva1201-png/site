@@ -42,6 +42,10 @@ h2{margin:0 0 10px;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em
 .kpi{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px 16px}
 .kpi b{display:block;font-size:1.5rem;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .kpi span{font-size:.78rem;color:var(--mut)}
+.kpi .ar{display:flex;justify-content:space-between;gap:12px;font-size:.95rem;padding:2px 0}
+.kpi .ar b{display:inline;font-size:inherit;font-weight:600}
+.kpi .ar span{font-size:inherit;color:var(--tx)}
+.kpi .tit{display:block;margin-top:6px}
 .bar{display:grid;grid-template-columns:130px 1fr auto;gap:10px;align-items:center;margin:8px 0;font-size:.9rem}
 .track{background:var(--soft);border-radius:6px;height:16px;overflow:hidden}
 .fill{height:100%;border-radius:6px}
@@ -64,6 +68,19 @@ svg{width:100%;height:auto;display:block}
 .urlrow input{flex:1 1 240px;min-width:0;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:9px 12px}
 .moldura{padding:8px}
 .moldura iframe{width:100%;height:560px;border:0;border-radius:10px;background:#fff;display:block}
+.lv{max-width:720px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 40px}
+.lv-hero{color:#fff;border-radius:16px;padding:22px 20px;margin-bottom:16px}.lv-hero h1{margin:0;font-size:1.6rem;letter-spacing:-.02em}.lv-hero p{margin:4px 0 0;opacity:.9;font-size:.9rem}
+.lv-aviso{font-size:.8rem;background:var(--soft);border-radius:10px;padding:8px 12px;margin-bottom:16px;color:var(--mut)}
+.lv-tipo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.lv-tipo small{display:block;color:var(--mut)}
+.lv-step{display:flex;align-items:center;gap:10px}.lv-step button{width:34px;height:34px;border-radius:50%;border:1px solid var(--bd);background:var(--card);font-size:1.2rem;cursor:pointer;color:var(--tx)}.lv-step span{min-width:24px;text-align:center;font-weight:600}
+.lv-tot{display:flex;justify-content:space-between;align-items:center;gap:12px}.lv-tot b{font-size:1.3rem}
+.lv-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--bd);font-size:.9rem;flex-wrap:wrap}
+.lv-msg{color:#1a9d55;font-size:.9rem;min-height:1.3em;margin-top:8px}
+.lv-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+a.btn{text-decoration:none;display:inline-block;color:var(--tx)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.lk{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:4px 8px;width:230px;max-width:100%;color:var(--tx);font-size:.8rem}
+#loja-view{position:relative;z-index:1}
 .lh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}.gap{flex:1}.lh a{color:var(--acc)}
 .bgv{position:fixed;inset:0;z-index:0;overflow:hidden;background:linear-gradient(135deg,#3b0a45,#8a1538 55%,#d9480f)}
 .bgv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
@@ -104,7 +121,7 @@ header .btn{color:var(--tx);text-shadow:none}
 
   <nav class="tabs">
     <button class="tab" data-aba="analise" aria-selected="true">Análise</button>
-    <button class="tab" data-aba="loja" aria-selected="false">Loja (vendas ao vivo)</button>
+    <button class="tab" data-aba="loja" aria-selected="false">Plataformas</button>
   </nav>
 
   <div id="aba-analise">
@@ -120,15 +137,17 @@ header .btn{color:var(--tx);text-shadow:none}
 
   <div id="aba-loja" hidden>
     <div class="card">
-      <h2>Sites de vendas</h2>
+      <h2>Plataformas de venda</h2>
+      <div class="sub" style="margin-bottom:10px">Cadastre o link de cada plataforma oficial. Os sites oficiais não enviam as vendas sozinhos: use "Abrir plataforma" para entrar na sua conta, baixe o relatório de vendas e importe aqui. Os números entram na análise junto com as outras plataformas, e para atualizar basta importar o relatório novo no mesmo cartão.</div>
       <div class="urlrow">
-        <input type="url" id="url-loja" placeholder="Cole aqui o link de um site de vendas (https://...)" aria-label="Link do site de vendas">
-        <button class="btn pri" id="abrir-loja">Adicionar site</button>
-        <button class="btn" id="lojas-ex">Adicionar as 2 lojas de exemplo</button>
+        <input id="plat-nome" placeholder="Nome (ex.: Ticket Imediato)" aria-label="Nome da plataforma" style="flex:0 1 220px">
+        <input type="url" id="plat-url" placeholder="Link do painel (https://...)" aria-label="Link da plataforma">
+        <button class="btn pri" id="plat-add">Adicionar plataforma</button>
       </div>
-      <div class="sub" id="loja-status" style="margin-top:8px">Cole o link de cada site e clique em Adicionar. Você pode colocar vários: cada um vira uma plataforma na aba Análise.</div>
+      <div class="sub" id="plat-status" style="margin-top:8px"></div>
     </div>
-    <div id="lojas"></div>
+    <div id="plats"></div>
+    <input type="file" id="arq-plat" accept=".csv,.xlsx,.xls" hidden>
   </div>
 </div>
 
@@ -275,10 +294,14 @@ function desenharPainel(){
   const maxQtd = Math.max(1, ...ags.map(a => a.qtd));
   const melhor = ags.slice().sort((a,b) => b.qtd - a.qtd)[0];
 
+  const porArea = {};
+  ags.forEach(a => Object.entries(a.tipos).forEach(([t, x]) => { porArea[t] = (porArea[t] || 0) + x.qtd; }));
+  const areasHtml = Object.entries(porArea).sort((a, b) => b[1] - a[1])
+    .map(([t, q]) => `<div class="ar"><span>${esc(t)}</span><b>${INT.format(q)}</b></div>`).join("");
   let html = `<div class="kpis">
     <div class="kpi"><b>${INT.format(totQtd)}</b><span>ingressos vendidos</span></div>
     <div class="kpi"><b>${BRL.format(totVal)}</b><span>receita total</span></div>
-    <div class="kpi"><b>${BRL.format(totQtd ? totVal / totQtd : 0)}</b><span>ticket médio</span></div>
+    <div class="kpi">${areasHtml}<span class="tit">ingressos por área</span></div>
     <div class="kpi"><b>${esc(melhor.nome)}</b><span>maior volume (${totQtd ? Math.round(melhor.qtd / totQtd * 100) : 0}% das vendas)</span></div>
   </div>`;
 
@@ -389,72 +412,60 @@ function aba(nome){
 }
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => aba(b.dataset.aba));
 
-const LOJAS_EX = ["loja-a.html", "loja-b.html"];
-let lojas = [], lojaSeq = 0;
-function addVendas(l, vs){
-  if (l.fonte && !fontes.includes(l.fonte)){ l.fonte = null; l.ids.clear(); }
-  if (!l.fonte){
-    l.fonte = { nome:l.nome, headers:["Data da compra","Tipo de ingresso","Quantidade","Valor total"], rows:[],
-      map:{data:"Data da compra", tipo:"Tipo de ingresso", qtd:"Quantidade", valor:"Valor total"}, unit:false };
-    fontes.push(l.fonte); l.ids.clear(); desenharFontes();
-  }
-  let novo = false;
-  for (const v of vs){
-    if (!v || typeof v.id !== "string" || l.ids.has(v.id)) continue;
-    const d = new Date(v.data); if (isNaN(d)) continue;
-    l.ids.add(v.id);
-    l.fonte.rows.push({"Data da compra":d, "Tipo de ingresso":String(v.tipo).slice(0,40),
-      "Quantidade":Math.max(0, Math.min(100, Number(v.quantidade) || 0)), "Valor total":Math.max(0, Number(v.valor) || 0)});
-    novo = true;
-  }
-  if (novo) desenharPainel();
+/* ---------- plataformas oficiais: link + relatório importado ---------- */
+const attr = s => esc(s).replace(/"/g, "&quot;");
+let plats = [], platAlvo = null;
+try { plats = (JSON.parse(localStorage.getItem("plats") || "[]") || []).filter(p => p && typeof p.nome === "string").map(p => ({nome:p.nome.slice(0, 40), url:String(p.url || ""), fonte:null, quando:null})); } catch(e) { plats = []; }
+const salvarPlats = () => { try { localStorage.setItem("plats", JSON.stringify(plats.map(p => ({nome:p.nome, url:p.url})))); } catch(e) {} };
+function desenharPlats(){
+  $("plats").innerHTML = plats.length ? plats.map((p, i) => {
+    const info = p.quando
+      ? "Importado em " + p.quando.toLocaleString("pt-BR", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"}) + " · " + INT.format(p.fonte && p.fonte.rows ? p.fonte.rows.length : 0) + " linhas"
+      : "Nenhum relatório importado ainda";
+    return '<div class="card"><div class="lh"><span class="dot" style="background:' + CORES[i % CORES.length] + '"></span><b>' + esc(p.nome) + '</b><span class="sub">' + esc(info) + '</span><span class="gap"></span>' +
+      (p.url ? '<a class="btn" target="_blank" rel="noopener" href="' + attr(p.url) + '">Abrir plataforma</a>' : '') +
+      '<button class="btn pri" data-i="' + i + '" data-a="imp">Importar relatório</button><button class="btn" data-i="' + i + '" data-a="del">Remover</button></div>' +
+      (p.url ? '<div class="sub" style="word-break:break-all">' + esc(p.url) + '</div>' : '') + '</div>';
+  }).join("") : '<div class="card empty">Nenhuma plataforma cadastrada ainda.</div>';
 }
-window.addEventListener("message", e => {
-  const l = lojas.find(x => x.fr.contentWindow === e.source);
-  if (!l) return;
-  const m = e.data;
-  if (!m || m.origem !== "loja-ficticia" || !Array.isArray(m.vendas)) return;
-  clearTimeout(l.timer);
-  if (typeof m.loja === "string" && m.loja.trim()){
-    l.nome = m.loja.trim().slice(0, 30) + " (ao vivo)";
-    l.el.querySelector(".n").textContent = l.nome;
-    if (l.fonte){ l.fonte.nome = l.nome; desenharFontes(); desenharPainel(); }
+$("plat-add").onclick = () => {
+  const st = $("plat-status");
+  let nome = $("plat-nome").value.trim(), u = $("plat-url").value.trim();
+  if (u){
+    try { u = new URL(u).href; } catch(e){ st.textContent = "Esse link não parece válido."; return; }
+    if (!/^https:\/\//i.test(u)){ st.textContent = "O link precisa começar com https://"; return; }
   }
-  l.el.querySelector(".st").textContent = "conectado";
-  addVendas(l, m.vendas.slice(0, 5000));
+  if (!nome && u) nome = new URL(u).hostname.replace(/^(www|painel)\./, "");
+  if (!nome){ st.textContent = "Dê um nome para a plataforma."; return; }
+  if (plats.some(p => p.nome.toLowerCase() === nome.toLowerCase())){ st.textContent = "Já existe uma plataforma com esse nome."; return; }
+  plats.push({nome:nome.slice(0, 40), url:u, fonte:null, quando:null});
+  salvarPlats(); desenharPlats();
+  $("plat-nome").value = ""; $("plat-url").value = "";
+  st.textContent = "Plataforma adicionada. Abra o site, baixe o relatório de vendas e clique em Importar relatório.";
+};
+$("plats").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const p = plats[+b.dataset.i]; if (!p) return;
+  if (b.dataset.a === "imp"){ platAlvo = p; $("arq-plat").click(); }
+  else if (b.dataset.a === "del"){
+    const k = fontes.indexOf(p.fonte); if (k > -1) fontes.splice(k, 1);
+    plats.splice(+b.dataset.i, 1); salvarPlats(); desenharPlats(); tudo();
+  }
 });
-function adicionarLoja(u){
-  const st = $("loja-status");
-  try { u = new URL(u, location.href).href; } catch(e) {}
-  if (!/^https:\/\//i.test(u) && !(location.protocol === "file:" && /^file:\/\//i.test(u))){ st.textContent = "O link precisa começar com https://"; return false; }
-  if (lojas.some(x => x.url === u)){ st.textContent = "Esse site já foi adicionado."; return false; }
-  if (lojas.length >= 8){ st.textContent = "Limite de 8 sites ao mesmo tempo."; return false; }
-  const l = { url:u, nome:"Site " + (++lojaSeq) + " (ao vivo)", fonte:null, ids:new Set(), timer:null };
-  const d = document.createElement("div");
-  d.className = "card moldura";
-  d.innerHTML = '<div class="lh"><b class="n"></b><span class="sub st">abrindo...</span><span class="gap"></span>' +
-    '<a class="sub" target="_blank" rel="noopener">Abrir em nova aba</a>' +
-    '<button class="btn tg" type="button">Ocultar</button><button class="btn rm" type="button">Remover</button></div>' +
-    '<iframe title="Site de vendas" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"></iframe>';
-  d.querySelector(".n").textContent = l.nome;
-  d.querySelector("a").href = u;
-  const fr = d.querySelector("iframe");
-  fr.src = u; l.el = d; l.fr = fr;
-  d.querySelector(".tg").onclick = ev => { fr.hidden = !fr.hidden; ev.target.textContent = fr.hidden ? "Mostrar" : "Ocultar"; };
-  d.querySelector(".rm").onclick = () => {
-    clearTimeout(l.timer);
-    lojas = lojas.filter(x => x !== l);
-    const i = fontes.indexOf(l.fonte); if (i > -1) fontes.splice(i, 1);
-    d.remove(); tudo();
-  };
-  $("lojas").appendChild(d); lojas.push(l);
-  l.timer = setTimeout(() => { d.querySelector(".st").textContent = "sem sinal: a janela pode estar bloqueada; use a nova aba e Exportar planilha"; }, 8000);
-  st.textContent = lojas.length + (lojas.length === 1 ? " site adicionado." : " sites adicionados.");
-  return true;
-}
-$("abrir-loja").onclick = () => { if (adicionarLoja($("url-loja").value.trim())) $("url-loja").value = ""; };
-$("url-loja").addEventListener("keydown", e => { if (e.key === "Enter") $("abrir-loja").click(); });
-$("lojas-ex").onclick = () => LOJAS_EX.forEach(adicionarLoja);
+$("arq-plat").onchange = async e => {
+  const file = e.target.files[0]; e.target.value = "";
+  const p = platAlvo; if (!file || !p) return;
+  const antes = fontes.length;
+  try { await lerArquivo(file); } catch(err){ alert("Não consegui ler " + file.name + ": " + err.message); return; }
+  if (fontes.length !== antes + 1) return;
+  const f = fontes.pop(), velho = p.fonte, k = fontes.indexOf(velho);
+  if (velho && JSON.stringify(velho.headers) === JSON.stringify(f.headers)){ f.map = velho.map; f.unit = velho.unit; }
+  f.nome = p.nome;
+  if (k > -1) fontes[k] = f; else fontes.push(f);
+  p.fonte = f; p.quando = new Date();
+  tudo(); desenharPlats();
+};
+desenharPlats();
 
 $("agora").onclick = atualizarAgora;
 $("auto").onchange = programar;
